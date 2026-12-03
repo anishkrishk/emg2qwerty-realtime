@@ -1,0 +1,3 @@
+- user=single_user
+- model=gru_ctc
+- +trainer.gradient_clip_val=1.0

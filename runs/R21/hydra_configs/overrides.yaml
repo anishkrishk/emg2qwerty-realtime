@@ -1,0 +1,4 @@
+- user=single_user
+- model=transformer_ctc
+- module.encoder.causal=true
+- +trainer.gradient_clip_val=1.0

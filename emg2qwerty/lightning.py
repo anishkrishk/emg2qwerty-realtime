@@ -269,3 +269,60 @@ class TDSConvCTCModule(pl.LightningModule):
             optimizer_config=self.hparams.optimizer,
             lr_scheduler_config=self.hparams.lr_scheduler,
         )
+
+class EncoderCTCModule(TDSConvCTCModule):
+    """TDSConvCTCModule with a swappable encoder.
+
+    Keeps the baseline's front end (SpectrogramNorm -> per-band rotation-invariant
+    MLP -> flatten), its head (Linear -> LogSoftmax), CTC loss, decoding and
+    metrics, so architectures differ only in the encoder. The encoder comes from
+    the config and must take ``num_features`` and expose ``out_features``.
+    """
+
+    def __init__(
+        self,
+        in_features: int,
+        mlp_features: Sequence[int],
+        encoder: DictConfig,
+        optimizer: DictConfig,
+        lr_scheduler: DictConfig,
+        decoder: DictConfig,
+    ) -> None:
+        # skip TDSConvCTCModule.__init__ (it builds the TDS model), we make our own
+        pl.LightningModule.__init__(self)
+        self.save_hyperparameters(
+            {
+                "in_features": in_features,
+                "mlp_features": mlp_features,
+                "encoder": encoder,
+                "optimizer": optimizer,
+                "lr_scheduler": lr_scheduler,
+                "decoder": decoder,
+            }
+        )
+
+        num_features = self.NUM_BANDS * mlp_features[-1] 
+        encoder_module = instantiate(encoder, num_features=num_features)
+
+        self.model = nn.Sequential(
+            SpectrogramNorm(channels=self.NUM_BANDS * self.ELECTRODE_CHANNELS),
+            MultiBandRotationInvariantMLP(
+                in_features=in_features,
+                mlp_features=mlp_features,
+                num_bands=self.NUM_BANDS,
+            ),
+            nn.Flatten(start_dim=2),
+            encoder_module,
+            nn.Linear(encoder_module.out_features, charset().num_classes),
+            nn.LogSoftmax(dim=-1),
+        )
+
+        self.ctc_loss = nn.CTCLoss(blank=charset().null_class)
+        self.decoder = instantiate(decoder)
+        metrics = MetricCollection([CharacterErrorRates()])
+        self.metrics = nn.ModuleDict(
+            {
+                f"{phase}_metrics": metrics.clone(prefix=f"{phase}/")
+                for phase in ["train", "val", "test"]
+            }
+        )

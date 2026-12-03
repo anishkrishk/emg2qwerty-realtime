@@ -243,3 +243,49 @@ class SpecAugment:
 
         # (..., C, freq, T) -> (T, ..., C, freq)
         return x.movedim(-1, 0)
+
+
+@dataclass
+class ElectrodeSubset:
+    """Simulates a wristband with fewer electrodes by zeroing out all but
+    ``num_kept`` evenly spaced electrodes on each band.
+
+    Apply after ``LogSpectrogram``. Input shape: (T, bands, electrodes, freq).
+    Zeroing (instead of removing) keeps the model architecture identical, so
+    CER differences come just from the missing information.
+    """
+
+    num_kept: int = 16
+    num_electrodes: int = 16
+
+    def __post_init__(self) -> None:
+        assert self.num_electrodes % self.num_kept == 0
+
+    def __call__(self, specgram: torch.Tensor) -> torch.Tensor:
+        stride = self.num_electrodes // self.num_kept
+        mask = torch.zeros(self.num_electrodes, 1, dtype=specgram.dtype)
+        mask[::stride] = 1.0 
+        return specgram * mask
+
+
+@dataclass
+class Downsample:
+    """Simulates a lower sEMG sampling rate by low-pass filtering and
+    resampling the raw signal from ``orig_rate`` to ``orig_rate // factor``.
+
+    Apply before ``LogSpectrogram``. Input shape: (T, ...). factor=1 is a no-op.
+    torchaudio's resample applies an anti-aliasing low-pass filter first, like
+    the filter a real device applies before sampling at a lower rate.
+    """
+
+    factor: int = 1
+    orig_rate: int = 2000
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        if self.factor == 1:
+            return tensor
+        x = tensor.movedim(0, -1)  # (T, ...) -> (..., T): resample works on the last dim
+        x = torchaudio.functional.resample(
+            x, orig_freq=self.orig_rate, new_freq=self.orig_rate // self.factor
+        )
+        return x.movedim(-1, 0)  # (..., T') -> (T', ...)

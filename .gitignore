@@ -53,3 +53,12 @@ bids_data
 
 # LM
 wikitext-103-raw*
+# experiment outputs: keep each run's config and evaluation results, not weights or logs
+runs/**/checkpoints/
+runs/**/lightning_logs/
+runs/*.log
+runs/.started
+runs/.shutdown_when_done
+data/
+.venv/
+runs/**/*.log

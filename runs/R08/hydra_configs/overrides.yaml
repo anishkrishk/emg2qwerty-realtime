@@ -1,0 +1,6 @@
+- user=single_user
+- downsample.factor=2
+- logspec.n_fft=32
+- logspec.hop_length=8
+- module.in_features=272
+- specaug.freq_mask_param=2

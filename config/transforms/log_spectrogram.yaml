@@ -13,10 +13,18 @@ temporal_jitter:
   _target_: emg2qwerty.transforms.TemporalAlignmentJitter
   max_offset: 120  # Max 60ms jitter for 2kHz EMG
 
+downsample:
+  _target_: emg2qwerty.transforms.Downsample
+  factor: 1  # 1 = original 2 kHz (no-op); 2 -> 1 kHz, 4 -> 500 Hz, 8 -> 250 Hz
+
 logspec:
   _target_: emg2qwerty.transforms.LogSpectrogram
   n_fft: 64
   hop_length: 16  # Downsamples from 2kHz to 125Hz
+
+electrode_subset:
+  _target_: emg2qwerty.transforms.ElectrodeSubset
+  num_kept: 16  # electrodes kept per band; 16 = all (no-op)
 
 specaug:
   _target_: emg2qwerty.transforms.SpecAugment
@@ -30,11 +38,15 @@ transforms:
     - ${to_tensor}
     - ${band_rotation}
     - ${temporal_jitter}
+    - ${downsample}
     - ${logspec}
+    - ${electrode_subset}
     - ${specaug}
 
   val:
     - ${to_tensor}
+    - ${downsample}
     - ${logspec}
+    - ${electrode_subset}
 
   test: ${transforms.val}

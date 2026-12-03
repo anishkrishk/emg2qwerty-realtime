@@ -1,0 +1,25 @@
+# GRU, task (a): bidirectional vs forward-only (causal)
+R11 model=gru_ctc +trainer.gradient_clip_val=1.0
+R12 model=gru_ctc module.encoder.bidirectional=false +trainer.gradient_clip_val=1.0
+# sampling rate, direction (e): 500 Hz and 250 Hz (R08 = 1000 Hz is running)
+R09 downsample.factor=4 logspec.n_fft=16 logspec.hop_length=4 module.in_features=144 specaug.freq_mask_param=2
+R10 downsample.factor=8 logspec.n_fft=8 logspec.hop_length=2 module.in_features=80 specaug.freq_mask_param=2
+# baseline seed reruns, for error bars (R01 used seed 1501)
+R17 seed=1502
+R18 seed=1503
+# CNN+RNN hybrid and Transformer, task (a)
+R13 model=tds_gru_ctc +trainer.gradient_clip_val=1.0
+R14 model=transformer_ctc +trainer.gradient_clip_val=1.0
+# causal Transformer: attention can't see the future (latency comparison)
+R21 model=transformer_ctc module.encoder.causal=true +trainer.gradient_clip_val=1.0
+# seeds for the bidirectional GRU (R11 used seed 1501)
+R19 model=gru_ctc seed=1502 +trainer.gradient_clip_val=1.0
+R20 model=gru_ctc seed=1503 +trainer.gradient_clip_val=1.0
+# causal GRU sized to match the bidirectional one (~4.5M params): is R12 weak because it can't see the future, or because it's half the size?
+R15 model=gru_ctc module.encoder.bidirectional=false module.encoder.hidden_size=448 +trainer.gradient_clip_val=1.0
+# hybrid seeds: is it really tied with the bidirectional GRU?
+R22 model=tds_gru_ctc seed=1502 +trainer.gradient_clip_val=1.0
+R23 model=tds_gru_ctc seed=1503 +trainer.gradient_clip_val=1.0
+# causal hybrid: TDS + forward GRU, a real-time version of the best architecture
+R24 model=tds_gru_ctc module.encoder.bidirectional=false +trainer.gradient_clip_val=1.0
+R25 model=transformer_ctc module.encoder.causal=true seed=1502 +trainer.gradient_clip_val=1.0

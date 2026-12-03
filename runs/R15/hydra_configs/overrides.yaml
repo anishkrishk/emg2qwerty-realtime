@@ -1,0 +1,5 @@
+- user=single_user
+- model=gru_ctc
+- module.encoder.bidirectional=false
+- module.encoder.hidden_size=448
+- +trainer.gradient_clip_val=1.0

@@ -6,6 +6,7 @@
 
 from collections.abc import Sequence
 
+import math
 import torch
 from torch import nn
 
@@ -278,3 +279,145 @@ class TDSConvEncoder(nn.Module):
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         return self.tds_conv_blocks(inputs)  # (T, N, num_features)
+
+
+class GRUEncoder(nn.Module):
+    """Stacked GRU over time, for inputs of shape (T, N, num_features).
+
+    Time-first like the rest of the codebase (nn.GRU's default batch_first=False).
+    With bidirectional=False the encoder is causal: the output at frame t depends
+    only on frames <= t, so it could run in real time. With bidirectional=True a
+    second GRU reads the window backwards, so every output also sees the future.
+    Output: (T, N, out_features), same length as the input, so CTC's emission
+    lengths equal the input lengths.
+    """
+
+    def __init__(
+        self,
+        num_features: int,
+        hidden_size: int = 256,
+        num_layers: int = 3,
+        dropout: float = 0.2,
+        bidirectional: bool = True,
+    ) -> None:
+        super().__init__()
+        self.gru = nn.GRU(
+            input_size=num_features,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=dropout,  # applied between GRU layers
+            bidirectional=bidirectional,
+        )
+        self.out_features = hidden_size * (2 if bidirectional else 1)
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        outputs, _ = self.gru(inputs)
+        return outputs
+
+
+class TDSGRUEncoder(nn.Module):
+    """CNN+RNN hybrid: TDS conv blocks extract local features, then a GRU models
+    longer-range structure. Input (T, N, num_features). The TDS convs are
+    unpadded, so the output is shorter: (T - shrink, N, out_features), of which the
+    training step accounts for via T_diff.
+    """
+
+    def __init__(
+        self,
+        num_features: int,
+        block_channels: Sequence[int] = (24, 24),
+        kernel_width: int = 32,
+        hidden_size: int = 256,
+        num_layers: int = 2,
+        dropout: float = 0.2,
+        bidirectional: bool = True,
+    ) -> None:
+        super().__init__()
+        self.tds = TDSConvEncoder(
+            num_features=num_features,
+            block_channels=block_channels,
+            kernel_width=kernel_width,
+        )
+        self.gru = GRUEncoder(
+            num_features=num_features,
+            hidden_size=hidden_size,
+            num_layers=num_layers,
+            dropout=dropout,
+            bidirectional=bidirectional,
+        )
+        self.out_features = self.gru.out_features
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        return self.gru(self.tds(inputs))
+
+
+class TransformerSeqEncoder(nn.Module):
+    """Transformer encoder over time for inputs of shape (T, N, num_features).
+
+    Projects features to d_model, adds sinusoidal position encodings, then applies
+    pre-norm self-attention layers (time-first). causal=True masks attention to
+    future frames. Inputs longer than max_len (e.g. a whole test session) are
+    encoded in overlapping chunks so attention memory stays bounded; each chunk
+    keeps only its middle, so every kept frame has `context` frames on each side.
+    """
+
+    def __init__(
+        self,
+        num_features: int,
+        d_model: int = 256,
+        nhead: int = 4,
+        num_layers: int = 6,
+        dim_feedforward: int = 1024,
+        dropout: float = 0.1,
+        causal: bool = False,
+        max_len: int = 1000,
+        context: int = 200,
+    ) -> None:
+        super().__init__()
+        self.input_proj = nn.Linear(num_features, d_model)
+        layer = nn.TransformerEncoderLayer(
+            d_model=d_model,
+            nhead=nhead,
+            dim_feedforward=dim_feedforward,
+            dropout=dropout,
+            norm_first=True,  # pre-norm: more stable training
+        )
+        self.layers = nn.TransformerEncoder(
+            layer,
+            num_layers=num_layers,
+            norm=nn.LayerNorm(d_model),
+            enable_nested_tensor=False,
+        )
+        self.dropout = nn.Dropout(dropout)
+        self.causal, self.max_len, self.context = causal, max_len, context
+        self.out_features = d_model
+
+        # Sinusoidal position encodings, shape (max_len, 1, d_model)
+        pos = torch.arange(max_len).unsqueeze(1)
+        freq = torch.exp(torch.arange(0, d_model, 2) * (-math.log(10000.0) / d_model))
+        pe = torch.zeros(max_len, 1, d_model)
+        pe[:, 0, 0::2] = torch.sin(pos * freq)
+        pe[:, 0, 1::2] = torch.cos(pos * freq)
+        self.register_buffer("pe", pe)
+
+    def _encode(self, x: torch.Tensor) -> torch.Tensor:  # (T <= max_len, N, F)
+        T = x.shape[0]
+        x = self.dropout(self.input_proj(x) + self.pe[:T])
+        mask = (
+            nn.Transformer.generate_square_subsequent_mask(T, device=x.device)
+            if self.causal
+            else None
+        )
+        return self.layers(x, mask=mask)
+
+    def forward(self, inputs: torch.Tensor) -> torch.Tensor:
+        T = inputs.shape[0]
+        if T <= self.max_len:
+            return self._encode(inputs)
+        step = self.max_len - 2 * self.context
+        outputs = []
+        for start in range(0, T, step):
+            lo, hi = max(start - self.context, 0), min(start + step + self.context, T)
+            y = self._encode(inputs[lo:hi])
+            outputs.append(y[start - lo : start - lo + min(step, T - start)])
+        return torch.cat(outputs, dim=0)
