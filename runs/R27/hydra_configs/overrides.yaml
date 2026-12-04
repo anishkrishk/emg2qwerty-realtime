@@ -1,0 +1,5 @@
+- user=single_user
+- model=tds_gru_ctc
+- module.encoder.bidirectional=false
+- seed=1503
+- +trainer.gradient_clip_val=1.0

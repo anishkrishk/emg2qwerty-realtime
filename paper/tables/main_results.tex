@@ -1,0 +1,19 @@
+\begin{tabular}{lrcccr}
+\toprule
+Model & Params & Val CER & Test CER & Test CER & Delay \\
+ & (M) & greedy & greedy & + LM & (ms) \\
+\midrule
+\multicolumn{6}{l}{\emph{Bidirectional (needs future input)}} \\
+\quad Bidirectional GRU & 4.4 & 13.6 $\pm$ 0.6 & \textbf{15.2 $\pm$ 0.6} & \textbf{7.7 $\pm$ 0.1} & -- \\
+\quad CNN+GRU hybrid & 5.6 & \textbf{13.5 $\pm$ 0.6} & 15.5 $\pm$ 0.4 & 9.1 $\pm$ 0.7 & -- \\
+\quad Transformer & 5.4 & 15.1 & 17.1 & 8.2 & -- \\
+\midrule
+\multicolumn{6}{l}{\emph{Causal (streamable)}} \\
+\quad TDS conv (baseline) & 5.3 & 18.6 $\pm$ 0.5 & 21.7 $\pm$ 0.5 & 15.1 $\pm$ 0.4 & 106 \\
+\quad TDS conv, 0 ms post-window & 5.3 & 18.5 & 22.2 & 16.4 & 75 \\
+\quad Causal CNN+GRU hybrid & 4.0 & \textbf{17.3 $\pm$ 0.3} & \textbf{20.3 $\pm$ 0.4} & 12.5 $\pm$ 0.9 & 100 \\
+\quad Causal Transformer & 5.4 & 20.3 $\pm$ 0.4 & 20.8 $\pm$ 0.5 & \textbf{11.4 $\pm$ 0.6} & -13 \\
+\quad Forward GRU (4.5M) & 4.5 & 24.3 & 25.4 & 13.6 & 37 \\
+\quad Forward GRU (2.0M) & 2.0 & 26.6 & 27.6 & 16.5 & 63 \\
+\bottomrule
+\end{tabular}

@@ -23,3 +23,6 @@ R23 model=tds_gru_ctc seed=1503 +trainer.gradient_clip_val=1.0
 # causal hybrid: TDS + forward GRU, a real-time version of the best architecture
 R24 model=tds_gru_ctc module.encoder.bidirectional=false +trainer.gradient_clip_val=1.0
 R25 model=transformer_ctc module.encoder.causal=true seed=1502 +trainer.gradient_clip_val=1.0
+# seeds for the causal hybrid (best real-time model so far)
+R26 model=tds_gru_ctc module.encoder.bidirectional=false seed=1502 +trainer.gradient_clip_val=1.0
+R27 model=tds_gru_ctc module.encoder.bidirectional=false seed=1503 +trainer.gradient_clip_val=1.0

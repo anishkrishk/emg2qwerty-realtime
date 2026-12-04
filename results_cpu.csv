@@ -1,0 +1,5 @@
+run,model,params_M,mflops_per_frame,two_x_params_mflops,amortized_ms_per_frame,naive_context_frames,naive_ms_per_hop_median,naive_ms_per_hop_p99,cpu
+R01,TDS conv (baseline),5.29,18.34,10.59,0.241,125,18.62,19.95,Intel(R) Xeon(R) CPU @ 2.20GHz
+R24,Causal CNN+GRU hybrid,4.02,12.36,8.04,0.278,150,31.66,35.91,Intel(R) Xeon(R) CPU @ 2.20GHz
+R21,Causal Transformer,5.37,16.0,10.74,0.198,150,29.91,31.93,Intel(R) Xeon(R) CPU @ 2.20GHz
+R15,Forward GRU (4.5M),4.5,10.61,9.0,0.538,150,84.5,95.18,Intel(R) Xeon(R) CPU @ 2.20GHz

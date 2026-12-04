@@ -1,0 +1,12 @@
+\begin{tabular}{lcccl}
+\toprule
+Model & Wrong & Missed & Extra & Top confusions (typed$\to$output) \\
+\midrule
+TDS conv (baseline) & 14.6 $\pm$ 0.6 & 5.3 $\pm$ 0.3 & 1.9 $\pm$ 0.1 & \texttt{r}$\to$\texttt{t}, \texttt{u}$\to$\texttt{i}, \texttt{l}$\to$\texttt{p} \\
+Causal CNN+GRU hybrid & 15.0 $\pm$ 0.2 & 2.8 $\pm$ 0.3 & 2.5 $\pm$ 0.1 & \texttt{s}$\to$\texttt{e}, \texttt{t}$\to$\texttt{r}, \texttt{r}$\to$\texttt{t} \\
+Causal Transformer & 13.5 $\pm$ 0.8 & 5.4 $\pm$ 0.0 & 2.0 $\pm$ 0.3 & \texttt{t}$\to$\texttt{r}, \texttt{d}$\to$\texttt{c}, \texttt{u}$\to$\texttt{i} \\
+Bidirectional GRU & 10.7 $\pm$ 0.4 & 3.0 $\pm$ 0.3 & 1.4 $\pm$ 0.0 & \texttt{r}$\to$\texttt{t}, \texttt{s}$\to$\texttt{e}, \texttt{u}$\to$\texttt{i} \\
+CNN+GRU hybrid & 11.6 $\pm$ 0.2 & 2.4 $\pm$ 0.3 & 1.5 $\pm$ 0.1 & \texttt{u}$\to$\texttt{i}, \texttt{r}$\to$\texttt{t}, \texttt{s}$\to$\texttt{w} \\
+Transformer & 10.9 & 4.6 & 1.6 & \texttt{r}$\to$\texttt{t}, \texttt{t}$\to$\texttt{g}, \texttt{d}$\to$\texttt{c} \\
+\bottomrule
+\end{tabular}

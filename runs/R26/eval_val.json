@@ -1,0 +1,22 @@
+{
+  "run": "R26",
+  "split": "val",
+  "eval_mode": "window622_l150_r150",
+  "params_M": 4.02,
+  "encoder": "TDSGRUEncoder",
+  "causal": true,
+  "seed": 1502,
+  "right_pad_ms": 100.0,
+  "electrodes": 16,
+  "sample_rate_hz": 2000,
+  "greedy_cer": 17.064544650751547,
+  "greedy_wrong_rate": 12.86472148541114,
+  "greedy_missed_rate": 2.475685234305924,
+  "greedy_extra_rate": 1.7241379310344827,
+  "greedy_top_confusions": "t>r:29 u>i:19 m>n:18 o>i:18 g>t:14 o>p:14 r>t:13 l>p:12 c>d:12 p>l:12",
+  "greedy_target_chars": 4524,
+  "delay_median_ms": 108.28018188476562,
+  "delay_mean_ms": 106.79874650492059,
+  "delay_p90_ms": 133.4111452102661,
+  "delay_matched_chars": 3830
+}

@@ -18,5 +18,11 @@
   "delay_mean_ms": 80.39690307893996,
   "delay_p90_ms": 109.3132495880127,
   "delay_matched_chars": 3776,
-  "eval_mode": "window622_l150_r150"
+  "eval_mode": "window622_l150_r150",
+  "beam_cer": 13.196286472148541,
+  "beam_wrong_rate": 7.603890362511052,
+  "beam_missed_rate": 4.022988505747127,
+  "beam_extra_rate": 1.5694076038903626,
+  "beam_top_confusions": "r>t:13 t>r:11 u>i:10 g>t:10 l>p:7 o>p:7 m>n:7 p>o:6 l>o:6 a>s:6",
+  "beam_target_chars": 4524
 }
