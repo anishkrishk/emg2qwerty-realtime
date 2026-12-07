@@ -1,4 +1,4 @@
-"""Build figures and tables from results_val.csv / results_test.csv.
+"""Build the paper's figures and tables from results_val.csv / results_test.csv.
 
 Outputs (paper/figures/*.pdf + .png previews, paper/tables/*.tex):
   fig_latency_tradeoff  CER vs median keystroke delay for causal models
@@ -51,10 +51,11 @@ SAMPLE_RATES = [(2000, ["R01", "R17", "R18"]), (1000, ["R08"]), (500, ["R09"]), 
 
 # Validated categorical slots (dataviz reference palette, light mode, all-pairs safe
 # for 3 hues); everything else is neutral gray. Text stays in text inks.
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
+BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 GRAY, TEXT, TEXT2, GRID = "#8c8c8c", "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update({
+    "font.family": "DejaVu Sans",
     "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8, "xtick.labelsize": 7.5,
     "ytick.labelsize": 7.5, "axes.edgecolor": TEXT2, "axes.labelcolor": TEXT,
     "xtick.color": TEXT2, "ytick.color": TEXT2, "axes.spines.top": False,
@@ -86,7 +87,7 @@ def fmt(mean, sd, n, bold=False):
     return f"\\textbf{{{s}}}" if bold else s
 
 
-# -------------------------- TABLES -------------------------------------- 
+# ---------------------------------------------------------------- tables
 def main_table(val, test):
     cols = [(val, "greedy_cer"), (test, "greedy_cer"), (test, "beam_cer")]
     lines = [
@@ -138,7 +139,7 @@ def error_table(df):
     return "\n".join(lines) + "\n"
 
 
-# --------------------------- FIGURES ------------------------------------- 
+# ---------------------------------------------------------------- figures
 def latency_figure(df, split):
     fig, ax = plt.subplots(figsize=(4.6, 2.9))
     # Bidirectional models need future input: show their range as a reference band.
@@ -170,8 +171,8 @@ def latency_figure(df, split):
     # Other causal models: two highlighted hues, the rest gray; every point labeled.
     others = [("Causal CNN+GRU hybrid", ["R24", "R26", "R27"], ORANGE, (6, -11), "left"),
               ("Causal Transformer", ["R21", "R25"], AQUA, (6, 4), "left"),
-              ("Forward GRU (4.5M)", ["R15"], GRAY, (6, 2), "left"),
-              ("Forward GRU (2.0M)", ["R12"], GRAY, (6, 2), "left")]
+              ("Forward GRU (4.5M)", ["R15"], YELLOW, (6, 2), "left"),
+              ("Forward GRU (2.0M)", ["R12"], YELLOW, (6, 2), "left")]
     for label, runs, color, off, ha in others:
         xm = stat(df, runs, "delay_median_ms")[0]
         ym, ysd, n = stat(df, runs, "greedy_cer")
@@ -233,7 +234,7 @@ def main():
     for name, fig in [("fig_latency_tradeoff", latency_figure(df, split)),
                       ("fig_sensing", sensing_figure(df, split))]:
         fig.savefig(FIG_DIR / f"{name}.pdf")
-        fig.savefig(FIG_DIR / f"{name}.png", dpi=200)
+        fig.savefig(FIG_DIR / f"{name}.png", dpi=300)
         plt.close(fig)
     print(f"Figures ({split}) -> {FIG_DIR}\nTables -> {TAB_DIR}")
 
